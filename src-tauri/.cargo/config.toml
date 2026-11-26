@@ -1,0 +1,4 @@
+# Keep the multi-GB Rust build output off the (nearly full) system drive on the dev machine.
+# Remove or change this line on other machines.
+[build]
+target-dir = "E:/DevTools/targets/offline-retouch"

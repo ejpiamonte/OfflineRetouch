@@ -1,0 +1,333 @@
+{
+  "_comment": "Source catalog for OfflineRetouch. tools/build-drive.ps1 downloads each file, records size + sha256, and writes <drive>/models/catalog.json. Paths are relative to <drive>/models. Only licenses that allow redistribution are allowed here. Capabilities: txt2img (create), edit (follows plain instructions, picture given as a reference image), retouch (img2img: redraws the picture or a painted mask).",
+  "version": 1,
+  "packs": {
+    "low": [
+      "sd15-lcm",
+      "sdxs-512"
+    ],
+    "mid": [
+      "flux2-klein-4b"
+    ],
+    "high": [
+      "qwen-image-edit-2511",
+      "z-image-turbo"
+    ]
+  },
+  "models": [
+    {
+      "id": "sd15-lcm",
+      "name": "Stable Diffusion 1.5 + LCM (fast)",
+      "kind": "image",
+      "tier": "low",
+      "description": "Light model for 8 GB PCs. Retouches pictures: redraws the whole picture or only the area you paint. Also creates new 512 px pictures.",
+      "license": "CreativeML-OpenRAIL-M (model) + OpenRAIL++ (LCM-LoRA) + MIT (TAESD)",
+      "license_url": "https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5",
+      "capabilities": [
+        "txt2img",
+        "retouch"
+      ],
+      "min_ram_gb": 6,
+      "size_mb": 3215,
+      "_note": "q8_0 (3.2 GB: conv weights stay f32). f16 would be 2.1 GB but sd-cli master-1122 crashes (0xC0000409) converting this checkpoint to f16. The LCM-LoRA is applied at runtime (default mode: 'immediately' asserts with quantized weights in master-1122, and costs ~0 s/step anyway) and the image is decoded with TAESD (CPU decode 83 s -> ~1-10 s).",
+      "files": {
+        "model": {
+          "path": "image/sd15-lcm/sd15-q8_0.gguf",
+          "repo": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+          "file": "v1-5-pruned-emaonly.safetensors",
+          "convert": "q8_0"
+        },
+        "lora": {
+          "path": "image/sd15-lcm/loras/lcm-lora-sdv1-5.safetensors",
+          "repo": "latent-consistency/lcm-lora-sdv1-5",
+          "file": "pytorch_lora_weights.safetensors"
+        },
+        "tae": {
+          "path": "image/sd15-lcm/taesd.safetensors",
+          "repo": "madebyollin/taesd",
+          "file": "diffusion_pytorch_model.safetensors"
+        }
+      },
+      "defaults": {
+        "width": 512,
+        "height": 512,
+        "steps": 4,
+        "cfg": 1,
+        "sampler": "lcm",
+        "estimate": {
+          "cpu": {
+            "fixed_s": 28,
+            "step_s": 16
+          },
+          "gpu": {
+            "fixed_s": 5,
+            "step_s": 2.5
+          }
+        },
+        "lora": [
+          {
+            "path": "lcm-lora-sdv1-5.safetensors",
+            "multiplier": 1
+          }
+        ],
+        "sizes": [
+          [
+            512,
+            512
+          ],
+          [
+            512,
+            768
+          ],
+          [
+            768,
+            512
+          ]
+        ],
+        "strength": 0.6,
+        "max_side": 768,
+        "mask_strength": 0.9
+      }
+    },
+    {
+      "id": "sdxs-512",
+      "name": "SDXS 512 (instant)",
+      "kind": "image",
+      "tier": "low",
+      "description": "Tiny one-step image generator: 512x512 in about 20 s on a 4-core CPU, a few seconds on a graphics card. Simpler pictures than SD 1.5 + LCM. Creates new pictures only.",
+      "license": "OpenRAIL++ (SDXS-512-DreamShaper)",
+      "license_url": "https://huggingface.co/IDKiro/sdxs-512-dreamshaper",
+      "capabilities": [
+        "txt2img"
+      ],
+      "min_ram_gb": 4,
+      "size_mb": 842,
+      "_note": "Single-file sd.cpp-ready repack of IDKiro/sdxs-512-dreamshaper (UNet + CLIP + built-in tiny VAE). sd.cpp docs/models/distilled_sd.md: --cfg-scale 1 and --steps 1 are required. 512x512 only.",
+      "files": {
+        "model": {
+          "path": "image/sdxs-512/sdxs.safetensors",
+          "repo": "akleine/sdxs-512",
+          "file": "sdxs.safetensors"
+        }
+      },
+      "defaults": {
+        "width": 512,
+        "height": 512,
+        "steps": 1,
+        "cfg": 1,
+        "locked": [
+          "steps",
+          "cfg"
+        ],
+        "sampler": "euler_a",
+        "estimate": {
+          "cpu": {
+            "fixed_s": 5,
+            "step_s": 12
+          },
+          "gpu": {
+            "fixed_s": 1.5,
+            "step_s": 1
+          }
+        },
+        "sizes": [
+          [
+            512,
+            512
+          ]
+        ]
+      }
+    },
+    {
+      "id": "flux2-klein-4b",
+      "name": "FLUX.2 klein 4B",
+      "kind": "image",
+      "tier": "mid",
+      "description": "Follows plain instructions (\"make the background blue\") and keeps the rest of the picture. Best on a graphics card with 6 GB+; on a processor an edit takes 15-30 minutes.",
+      "license": "Apache-2.0 (model) + MIT (TAEF2 preview decoder)",
+      "license_url": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B",
+      "capabilities": [
+        "txt2img",
+        "edit"
+      ],
+      "min_ram_gb": 12,
+      "size_mb": 5060,
+      "files": {
+        "diffusion_model": {
+          "path": "image/flux2-klein-4b/flux-2-klein-4b-Q4_0.gguf",
+          "repo": "leejet/FLUX.2-klein-4B-GGUF",
+          "file": "flux-2-klein-4b-Q4_0.gguf"
+        },
+        "llm": {
+          "path": "image/flux2-klein-4b/Qwen3-4B-Q4_K_M.gguf",
+          "repo": "unsloth/Qwen3-4B-GGUF",
+          "file": "Qwen3-4B-Q4_K_M.gguf"
+        },
+        "vae": {
+          "path": "image/flux2-klein-4b/flux2-vae.safetensors",
+          "repo": "Comfy-Org/flux2-klein-4B",
+          "file": "split_files/vae/flux2-vae.safetensors"
+        },
+        "tae": {
+          "path": "image/flux2-klein-4b/taef2.safetensors",
+          "repo": "madebyollin/taef2",
+          "file": "taef2.safetensors"
+        }
+      },
+      "defaults": {
+        "width": 768,
+        "height": 768,
+        "steps": 4,
+        "cfg": 1,
+        "sampler": "euler",
+        "tae_preview_only": true,
+        "estimate": {
+          "cpu": {
+            "fixed_s": 260,
+            "step_s": 400
+          }
+        },
+        "sizes": [
+          [
+            768,
+            768
+          ],
+          [
+            512,
+            512
+          ],
+          [
+            1024,
+            1024
+          ],
+          [
+            768,
+            1024
+          ],
+          [
+            1024,
+            768
+          ]
+        ],
+        "edit_cost": 1.35,
+        "max_side": 1024
+      },
+      "_edit_note": "Measured 2026-11-26 on Ryzen 5 2400G CPU: 512x512 reference edit, 4 steps: sampling 936 s (vs ~690 s for creating at that size), VAE decode 102 s, total 1086 s. Quality: excellent (fox kept, background replaced)."
+    },
+    {
+      "id": "z-image-turbo",
+      "name": "Z-Image Turbo",
+      "kind": "image",
+      "tier": "high",
+      "description": "Highest quality, photorealistic, good text rendering. 1024 px in 8 steps. Creates new pictures only.",
+      "license": "Apache-2.0",
+      "license_url": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo",
+      "capabilities": [
+        "txt2img"
+      ],
+      "min_ram_gb": 24,
+      "size_mb": 8974,
+      "_note": "Per sd.cpp docs/models/z_image.md: Z-Image-Turbo DiT + Qwen3-4B-Instruct-2507 text encoder (--llm) + FLUX.1 VAE (ae.safetensors, --vae), cfg 1.0, 8 steps, default flow sampler (euler). size_mb = 6577440704 + 2497281120 + 335304388 bytes.",
+      "files": {
+        "diffusion_model": {
+          "path": "image/z-image-turbo/z_image_turbo-Q8_0.gguf",
+          "repo": "leejet/Z-Image-Turbo-GGUF",
+          "file": "z_image_turbo-Q8_0.gguf"
+        },
+        "llm": {
+          "path": "image/z-image-turbo/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+          "repo": "unsloth/Qwen3-4B-Instruct-2507-GGUF",
+          "file": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
+        },
+        "vae": {
+          "path": "image/z-image-turbo/ae.safetensors",
+          "repo": "Comfy-Org/Z-Image-Turbo",
+          "file": "split_files/vae/ae.safetensors"
+        }
+      },
+      "defaults": {
+        "width": 1024,
+        "height": 1024,
+        "steps": 8,
+        "cfg": 1,
+        "sampler": "euler",
+        "sizes": [
+          [
+            1024,
+            1024
+          ],
+          [
+            768,
+            768
+          ],
+          [
+            768,
+            1344
+          ],
+          [
+            1344,
+            768
+          ]
+        ]
+      }
+    },
+    {
+      "id": "qwen-image-edit-2511",
+      "name": "Qwen-Image-Edit 2511",
+      "kind": "image",
+      "tier": "high",
+      "description": "Best instruction editing: changes objects, colours, backgrounds and text in a picture while keeping the rest. Needs a 32 GB+ PC with a strong graphics card. Not yet tested on real hardware.",
+      "license": "Apache-2.0",
+      "license_url": "https://huggingface.co/Qwen/Qwen-Image-Edit-2511",
+      "capabilities": [
+        "edit"
+      ],
+      "min_ram_gb": 32,
+      "size_mb": 19050,
+      "untested": true,
+      "_note": "Per sd.cpp docs/models/qwen_image_edit.md: --model-args qwen_image_zero_cond_t=true is required for 2511, cfg 2.5, euler, flow-shift 3. The guide's example uses a safetensors text encoder; this entry uses the GGUF Qwen2.5-VL-7B Q4_K_M + mmproj (--llm_vision) pairing from the 2509 example, which is UNVERIFIED for 2511. size_mb ~ 12800 (diffusion) + 4680 (llm) + 853 (mmproj) + ~250 (vae) MB, from the HF listings; real sizes are recorded by build-drive.ps1.",
+      "files": {
+        "diffusion_model": {
+          "path": "image/qwen-image-edit-2511/qwen-image-edit-2511-Q4_K_M.gguf",
+          "repo": "unsloth/Qwen-Image-Edit-2511-GGUF",
+          "file": "qwen-image-edit-2511-Q4_K_M.gguf"
+        },
+        "llm": {
+          "path": "image/qwen-image-edit-2511/Qwen2.5-VL-7B-Instruct.Q4_K_M.gguf",
+          "repo": "mradermacher/Qwen2.5-VL-7B-Instruct-GGUF",
+          "file": "Qwen2.5-VL-7B-Instruct.Q4_K_M.gguf"
+        },
+        "llm_vision": {
+          "path": "image/qwen-image-edit-2511/Qwen2.5-VL-7B-Instruct.mmproj-Q8_0.gguf",
+          "repo": "mradermacher/Qwen2.5-VL-7B-Instruct-GGUF",
+          "file": "Qwen2.5-VL-7B-Instruct.mmproj-Q8_0.gguf"
+        },
+        "vae": {
+          "path": "image/qwen-image-edit-2511/qwen_image_vae.safetensors",
+          "repo": "Comfy-Org/Qwen-Image_ComfyUI",
+          "file": "split_files/vae/qwen_image_vae.safetensors"
+        }
+      },
+      "defaults": {
+        "width": 1024,
+        "height": 1024,
+        "steps": 20,
+        "cfg": 2.5,
+        "sampler": "euler",
+        "flow_shift": 3,
+        "model_args": "qwen_image_zero_cond_t=true",
+        "max_side": 1024,
+        "sizes": [
+          [
+            1024,
+            1024
+          ],
+          [
+            768,
+            768
+          ]
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "_comment": "Pinned inference engine builds. Bump only after re-running docs/TESTING.md against every catalog model.",
+  "sd": {
+    "repo": "leejet/stable-diffusion.cpp",
+    "tag": "master-1122-3b12781",
+    "assets": {
+      "cpu": "sd-master-3b12781-bin-win-cpu-x64.zip",
+      "vulkan": "sd-master-3b12781-bin-win-vulkan-x64.zip",
+      "cuda": "sd-master-3b12781-bin-win-cuda12-x64.zip",
+      "cuda_runtime": "cudart-sd-bin-win-cu12-x64.zip"
+    },
+    "license": "MIT"
+  }
+}
