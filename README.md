@@ -4,6 +4,8 @@ A portable, fully offline AI picture editor for Windows 10/11 that runs from a U
 Give it a picture and say what to change ("make the background blue"), or paint over an area to redo it. It can
 also create new pictures. No internet, no installs, no accounts, and no content filter added by the app.
 
+**New here? Read [MANUAL.md](MANUAL.md)**: what you need, how to build a drive, and how to use it.
+
 ```
 OfflineRetouch.exe  (Tauri 2: Rust core + React UI in WebView2)
  ├─ HardwareProbe → Recommender (per task: edit / create)
